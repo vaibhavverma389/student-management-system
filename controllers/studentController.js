@@ -1,16 +1,13 @@
 const Student = require("../models/Student");
 
-// Show students with optional search & minMarks filter
 exports.getAllStudents = async (req, res) => {
   try {
     const { q, department, minMarks } = req.query;
     const filter = {};
 
     if (q) {
-      // case-insensitive name or roll_no search
       const regex = new RegExp(q, "i");
       filter.$or = [{ name: regex }, { department: regex }];
-      // if q is number-like, also check roll_no
       if (!Number.isNaN(Number(q))) {
         filter.$or.push({ roll_no: Number(q) });
       }
@@ -35,18 +32,15 @@ exports.getAllStudents = async (req, res) => {
   }
 };
 
-// JSON API
 exports.getStudentsAPI = async (req, res) => {
   const students = await Student.find({});
   res.json(students);
 };
 
-// Render Add Form
 exports.addStudentForm = (req, res) => {
   res.render("addStudent");
 };
 
-// Handle Add POST
 exports.addStudent = async (req, res) => {
   const { roll_no, name, department, age, marks } = req.body;
   try {
@@ -57,7 +51,6 @@ exports.addStudent = async (req, res) => {
       age,
       marks
     });
-    // send a query param to show success alert in frontend if you want
     res.redirect("/students?added=1");
   } catch (error) {
     console.error(error);
@@ -65,7 +58,6 @@ exports.addStudent = async (req, res) => {
   }
 };
 
-// Render Edit Form
 exports.editStudentForm = async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
@@ -77,7 +69,6 @@ exports.editStudentForm = async (req, res) => {
   }
 };
 
-// Handle Update POST
 exports.updateStudent = async (req, res) => {
   try {
     const { roll_no, name, department, age, marks } = req.body;
@@ -95,11 +86,9 @@ exports.updateStudent = async (req, res) => {
   }
 };
 
-// Handle Delete POST
 exports.deleteStudent = async (req, res) => {
   try {
     await Student.findByIdAndDelete(req.params.id);
-    // respond with redirect param; since delete triggered via form POST we redirect
     res.redirect("/students?deleted=1");
   } catch (err) {
     console.error(err);

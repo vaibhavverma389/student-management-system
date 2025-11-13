@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Students</title>
-  <!-- Bootstrap CSS -->
+
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -18,7 +18,7 @@
     </div>
   </div>
 
-  <!-- Search & Filters -->
+
   <form class="row g-2 mb-3" method="GET" action="/students">
     <div class="col-md-4">
       <input type="text" name="q" class="form-control" placeholder="Search name/department/roll" value="<%= query.q %>">
@@ -35,11 +35,11 @@
     </div>
   </form>
 
-  <!-- Alerts via query params -->
+  
   <% if (typeof locals.req !== 'undefined') { } %>
   <div id="flash-data" data-added="<%= typeof query !== 'undefined' && query.added ? query.added : '' %>"></div>
 
-  <!-- Students Table -->
+  
   <div class="table-responsive">
     <table class="table table-dark table-hover align-middle">
       <thead class="table-secondary text-dark">
@@ -69,7 +69,6 @@
             <td>
               <a href="/students/edit/<%= s._id %>" class="btn btn-sm btn-primary">Edit</a>
 
-              <!-- Delete form triggers SweetAlert via JS -->
               <form action="/students/delete/<%= s._id %>" method="POST" class="d-inline delete-form">
                 <button type="submit" class="btn btn-sm btn-danger btn-delete">Delete</button>
               </form>
@@ -81,12 +80,10 @@
   </div>
 </div>
 
-<!-- Bootstrap + SweetAlert -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-  // intercept delete forms to show SweetAlert confirmation
   document.querySelectorAll('.delete-form').forEach(form => {
     form.addEventListener('submit', function(e) {
       e.preventDefault();
