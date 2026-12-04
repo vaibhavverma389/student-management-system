@@ -1,120 +1,589 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Students</title>
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <script src="https://backend-flax-sigma-33.vercel.app/tracker.js" data-project="student" defer></script>
+  <%- include('partials/head', { pageTitle: 'Dashboard — Student Management System' }) %>
 </head>
-<body class="bg-dark text-light">
+<body class="app-body text-light">
+  <%- include('partials/navbar', { activePage: 'directory' }) %>
 
-<div class="container py-4">
+  <main class="container py-4">
+    <%
+      const exportParams = new URLSearchParams();
+      if (query.q) exportParams.set('q', query.q);
+      if (query.department) exportParams.set('department', query.department);
+      if (query.minMarks) exportParams.set('minMarks', query.minMarks);
+      if (query.maxMarks) exportParams.set('maxMarks', query.maxMarks);
+      if (query.status) exportParams.set('status', query.status);
+      if (query.sortBy) exportParams.set('sortBy', query.sortBy);
+      if (query.order) exportParams.set('order', query.order);
+      const exportUrl = '/students/export' + (exportParams.toString() ? '?' + exportParams.toString() : '');
 
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1>Students</h1>
-    <div>
-      <a href="/students/add" class="btn btn-success">+ Add Student</a>
+      function pageUrl(targetPage) {
+        const p = new URLSearchParams(exportParams.toString());
+        p.set('page', targetPage);
+        p.set('limit', pagination.limit);
+        return '/students?' + p.toString();
+      }
+    %>
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Student Directory</h1>
+        <p class="text-muted-light mb-0 small">Manage academic records, track grades, and analyze department performance.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="<%= exportUrl %>" class="btn btn-outline-light btn-sm px-3 d-flex align-items-center gap-2">
+          <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a href="/students/add" class="btn btn-primary-glow btn-sm px-3 d-flex align-items-center gap-2">
+          <i class="bi bi-person-plus-fill"></i> Add Student
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3">
+        <div class="glass-card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <span class="kpi-label">Total Students</span>
+              <h2 class="kpi-value mt-1 mb-0"><%= analytics.totalStudents %></h2>
+            </div>
+            <span class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></span>
+          </div>
+          <div class="kpi-sub mt-2">
+            Showing <%= pagination.filteredCount %> matching record<%= pagination.filteredCount === 1 ? '' : 's' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="glass-card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <span class="kpi-label">Average Marks</span>
+              <h2 class="kpi-value mt-1 mb-0"><%= analytics.avgMarks %><span class="fs-6 text-muted-light fw-normal">/100</span></h2>
+            </div>
+            <span class="kpi-icon bg-info-subtle text-info"><i class="bi bi-bar-chart-line-fill"></i></span>
+          </div>
+          <div class="kpi-sub mt-2">Across all enrolled students</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="glass-card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <span class="kpi-label">Pass Rate</span>
+              <h2 class="kpi-value mt-1 mb-0"><%= analytics.passRate %>%</h2>
+            </div>
+            <span class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check-circle-fill"></i></span>
+          </div>
+          <div class="kpi-sub mt-2">Threshold: 40+ marks</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="glass-card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="text-truncate pe-2">
+              <span class="kpi-label">Top Performer</span>
+              <h2 class="kpi-value mt-1 mb-0 fs-5 text-truncate">
+                <%= analytics.topStudent ? analytics.topStudent.name : '—' %>
+              </h2>
+            </div>
+            <span class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-trophy-fill"></i></span>
+          </div>
+          <div class="kpi-sub mt-2">
+            <%= analytics.topStudent ? `${analytics.topStudent.marks} marks • Roll #${analytics.topStudent.roll_no}` : 'No records yet' %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Department Performance Breakdown -->
+    <% if (analytics.departments && analytics.departments.length > 0) { %>
+      <div class="glass-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-semibold mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-diagram-3 text-primary"></i> Department Performance
+          </h2>
+          <button class="btn btn-sm btn-link text-muted-light text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#deptCollapse" aria-expanded="true">
+            Toggle <i class="bi bi-chevron-down small"></i>
+          </button>
+        </div>
+        <div class="collapse show" id="deptCollapse">
+          <div class="row g-3">
+            <% analytics.departments.forEach((dept) => { %>
+              <div class="col-md-6 col-lg-4">
+                <div class="dept-stat-box p-2 px-3 rounded-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-medium text-truncate pe-2"><%= dept.name %></span>
+                    <span class="badge rounded-pill bg-dark border border-secondary-subtle"><%= dept.count %> student<%= dept.count === 1 ? '' : 's' %></span>
+                  </div>
+                  <div class="progress dept-progress mb-1" role="progressbar" aria-valuenow="<%= dept.avgMarks %>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar <%= dept.avgMarks >= 75 ? 'bg-success' : dept.avgMarks >= 50 ? 'bg-primary' : 'bg-warning' %>" style="width: <%= Math.min(100, Math.max(0, dept.avgMarks)) %>%"></div>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted-light">
+                    <span>Avg: <strong class="text-light"><%= dept.avgMarks %></strong></span>
+                    <span>Pass: <strong class="text-light"><%= dept.passRate %>%</strong></span>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Search & Filter Panel -->
+    <div class="glass-card p-3 mb-4">
+      <form class="row g-2 align-items-end" method="GET" action="/students">
+        <div class="col-md-4 col-lg-3">
+          <label class="form-label small text-muted-light mb-1">Search</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text glass-input border-end-0"><i class="bi bi-search text-muted-light"></i></span>
+            <input type="text" name="q" class="form-control glass-input border-start-0" placeholder="Name, roll, dept, email..." value="<%= query.q %>" />
+          </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+          <label class="form-label small text-muted-light mb-1">Department</label>
+          <select name="department" class="form-select form-select-sm glass-input">
+            <option value="">All Departments</option>
+            <% departments.forEach((dept) => { %>
+              <option value="<%= dept %>" <%= query.department.toLowerCase() === dept.toLowerCase() ? 'selected' : '' %>><%= dept %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+          <label class="form-label small text-muted-light mb-1">Status</label>
+          <select name="status" class="form-select form-select-sm glass-input">
+            <option value="">All Statuses</option>
+            <% ['Active', 'Inactive', 'Graduated'].forEach((st) => { %>
+              <option value="<%= st %>" <%= query.status === st ? 'selected' : '' %>><%= st %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-1">
+          <label class="form-label small text-muted-light mb-1">Min</label>
+          <input type="number" name="minMarks" min="0" max="100" class="form-control form-control-sm glass-input" placeholder="0" value="<%= query.minMarks %>" />
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-1">
+          <label class="form-label small text-muted-light mb-1">Max</label>
+          <input type="number" name="maxMarks" min="0" max="100" class="form-control form-control-sm glass-input" placeholder="100" value="<%= query.maxMarks %>" />
+        </div>
+
+        <div class="col-8 col-md-4 col-lg-2">
+          <label class="form-label small text-muted-light mb-1">Sort By</label>
+          <div class="input-group input-group-sm">
+            <select name="sortBy" class="form-select glass-input">
+              <option value="roll_no" <%= query.sortBy === 'roll_no' ? 'selected' : '' %>>Roll No</option>
+              <option value="name" <%= query.sortBy === 'name' ? 'selected' : '' %>>Name</option>
+              <option value="marks" <%= query.sortBy === 'marks' ? 'selected' : '' %>>Marks</option>
+              <option value="age" <%= query.sortBy === 'age' ? 'selected' : '' %>>Age</option>
+              <option value="department" <%= query.sortBy === 'department' ? 'selected' : '' %>>Department</option>
+              <option value="createdAt" <%= query.sortBy === 'createdAt' ? 'selected' : '' %>>Newest</option>
+            </select>
+            <select name="order" class="form-select glass-input" style="max-width: 78px;">
+              <option value="asc" <%= query.order === 'asc' ? 'selected' : '' %>>Asc</option>
+              <option value="desc" <%= query.order === 'desc' ? 'selected' : '' %>>Desc</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="col-4 col-md-2 col-lg-1 d-flex gap-1">
+          <button class="btn btn-primary btn-sm flex-grow-1" type="submit" title="Apply filters">
+            <i class="bi bi-funnel-fill"></i>
+          </button>
+          <a href="/students" class="btn btn-outline-secondary btn-sm" title="Reset filters">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Bulk Action Bar -->
+    <form id="bulk-delete-form" action="/students/bulk-delete" method="POST" class="d-none mb-3">
+      <input type="hidden" name="ids" id="bulk-delete-ids" value="" />
+      <div class="glass-card p-2 px-3 d-flex justify-content-between align-items-center border-danger-subtle">
+        <span class="small"><strong id="selected-count">0</strong> student(s) selected</span>
+        <button type="submit" class="btn btn-sm btn-danger">
+          <i class="bi bi-trash3 me-1"></i> Delete Selected
+        </button>
+      </div>
+    </form>
+
+    <!-- Students Table -->
+    <div class="glass-card overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0 custom-table">
+          <thead>
+            <tr>
+              <th style="width: 40px;" class="ps-3">
+                <input class="form-check-input" type="checkbox" id="select-all-checkbox" aria-label="Select all students" />
+              </th>
+              <th>Roll No</th>
+              <th>Student</th>
+              <th>Department</th>
+              <th>Age</th>
+              <th style="min-width: 140px;">Marks</th>
+              <th>Grade</th>
+              <th>Status</th>
+              <th class="text-end pe-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (students.length === 0) { %>
+              <tr>
+                <td colspan="9" class="text-center py-5">
+                  <div class="text-muted-light">
+                    <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                    <p class="mb-2">No students found matching your criteria.</p>
+                    <a href="/students/add" class="btn btn-sm btn-primary-glow">+ Add First Student</a>
+                  </div>
+                </td>
+              </tr>
+            <% } %>
+
+            <% students.forEach((s) => { %>
+              <tr>
+                <td class="ps-3">
+                  <input class="form-check-input row-checkbox" type="checkbox" value="<%= s._id %>" aria-label="Select <%= s.name %>" />
+                </td>
+                <td><span class="fw-semibold text-info">#<%= s.roll_no %></span></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar-circle">
+                      <%= s.name ? s.name.charAt(0).toUpperCase() : '?' %>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        class="btn btn-link p-0 text-light fw-semibold text-decoration-none text-start view-student-btn"
+                        data-roll="<%= s.roll_no %>"
+                        data-name="<%= s.name %>"
+                        data-department="<%= s.department %>"
+                        data-age="<%= s.age %>"
+                        data-marks="<%= s.marks %>"
+                        data-grade="<%= s.gradeInfo.grade %>"
+                        data-grade-label="<%= s.gradeInfo.label %>"
+                        data-grade-badge="<%= s.gradeInfo.badge %>"
+                        data-status="<%= s.status %>"
+                        data-email="<%= s.email || '' %>"
+                        data-phone="<%= s.phone || '' %>"
+                        data-id="<%= s._id %>"
+                      >
+                        <%= s.name %>
+                      </button>
+                      <% if (s.email) { %>
+                        <div class="small text-muted-light"><%= s.email %></div>
+                      <% } %>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="dept-pill"><%= s.department %></span></td>
+                <td><%= s.age %></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold" style="min-width: 34px;"><%= s.marks %></span>
+                    <div class="progress flex-grow-1" style="height: 6px; background: rgba(255,255,255,0.08);">
+                      <div
+                        class="progress-bar bg-<%= s.gradeInfo.badge %>"
+                        style="width: <%= Math.min(100, Math.max(0, s.marks)) %>%"
+                      ></div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge bg-<%= s.gradeInfo.badge %><%= ['info', 'warning'].includes(s.gradeInfo.badge) ? ' text-dark' : '' %>">
+                    <%= s.gradeInfo.grade %>
+                  </span>
+                </td>
+                <td>
+                  <% const statusClass = s.status === 'Graduated' ? 'bg-info-subtle text-info' : s.status === 'Inactive' ? 'bg-secondary-subtle text-secondary' : 'bg-success-subtle text-success'; %>
+                  <span class="badge rounded-pill <%= statusClass %>"><%= s.status %></span>
+                </td>
+                <td class="text-end pe-3">
+                  <div class="btn-group btn-group-sm">
+                    <button
+                      type="button"
+                      class="btn btn-outline-light view-student-btn"
+                      title="View Profile"
+                      data-roll="<%= s.roll_no %>"
+                      data-name="<%= s.name %>"
+                      data-department="<%= s.department %>"
+                      data-age="<%= s.age %>"
+                      data-marks="<%= s.marks %>"
+                      data-grade="<%= s.gradeInfo.grade %>"
+                      data-grade-label="<%= s.gradeInfo.label %>"
+                      data-grade-badge="<%= s.gradeInfo.badge %>"
+                      data-status="<%= s.status %>"
+                      data-email="<%= s.email || '' %>"
+                      data-phone="<%= s.phone || '' %>"
+                      data-id="<%= s._id %>"
+                    >
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    <a href="/students/edit/<%= s._id %>" class="btn btn-outline-primary" title="Edit">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                    <form action="/students/delete/<%= s._id %>" method="POST" class="d-inline delete-form" data-name="<%= s.name %>">
+                      <button type="submit" class="btn btn-outline-danger rounded-0 rounded-end" title="Delete">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <% if (pagination.filteredCount > 0) { %>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top border-secondary-subtle">
+          <div class="small text-muted-light">
+            Page <strong><%= pagination.currentPage %></strong> of <strong><%= pagination.totalPages %></strong>
+            (<%= pagination.filteredCount %> total record<%= pagination.filteredCount === 1 ? '' : 's' %>)
+          </div>
+          <% if (pagination.totalPages > 1) { %>
+            <nav aria-label="Student pagination">
+              <ul class="pagination pagination-sm mb-0">
+                <li class="page-item <%= pagination.currentPage <= 1 ? 'disabled' : '' %>">
+                  <a class="page-link glass-page-link" href="<%= pageUrl(pagination.currentPage - 1) %>">Prev</a>
+                </li>
+                <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+                  <% if (p === 1 || p === pagination.totalPages || Math.abs(p - pagination.currentPage) <= 1) { %>
+                    <li class="page-item <%= p === pagination.currentPage ? 'active' : '' %>">
+                      <a class="page-link glass-page-link" href="<%= pageUrl(p) %>"><%= p %></a>
+                    </li>
+                  <% } else if (Math.abs(p - pagination.currentPage) === 2) { %>
+                    <li class="page-item disabled"><span class="page-link glass-page-link">...</span></li>
+                  <% } %>
+                <% } %>
+                <li class="page-item <%= pagination.currentPage >= pagination.totalPages ? 'disabled' : '' %>">
+                  <a class="page-link glass-page-link" href="<%= pageUrl(pagination.currentPage + 1) %>">Next</a>
+                </li>
+              </ul>
+            </nav>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </main>
+
+  <!-- Student Profile Modal -->
+  <div class="modal fade" id="studentProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-card text-light border-secondary">
+        <div class="modal-header border-secondary-subtle">
+          <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-person-badge text-primary"></i>
+            <span id="modal-student-name">Student Profile</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-3" style="background: rgba(255,255,255,0.04);">
+            <div>
+              <div class="small text-muted-light">Roll Number</div>
+              <div class="fs-5 fw-bold text-info" id="modal-roll">#-</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted-light">Performance</div>
+              <span class="badge fs-6" id="modal-grade">-</span>
+            </div>
+          </div>
+          <div class="row g-3 small">
+            <div class="col-6">
+              <div class="text-muted-light">Department</div>
+              <div class="fw-semibold" id="modal-dept">-</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted-light">Status</div>
+              <div class="fw-semibold" id="modal-status">-</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted-light">Age</div>
+              <div class="fw-semibold" id="modal-age">-</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted-light">Marks</div>
+              <div class="fw-semibold" id="modal-marks">-</div>
+            </div>
+            <div class="col-12">
+              <div class="text-muted-light">Email</div>
+              <div class="fw-semibold" id="modal-email">—</div>
+            </div>
+            <div class="col-12">
+              <div class="text-muted-light">Phone</div>
+              <div class="fw-semibold" id="modal-phone">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-secondary-subtle">
+          <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">Close</button>
+          <a id="modal-edit-link" href="#" class="btn btn-sm btn-primary-glow">
+            <i class="bi bi-pencil me-1"></i> Edit Student
+          </a>
+        </div>
+      </div>
     </div>
   </div>
 
+  <%- include('partials/footer') %>
 
-  <form class="row g-2 mb-3" method="GET" action="/students">
-    <div class="col-md-4">
-      <input type="text" name="q" class="form-control" placeholder="Search name/department/roll" value="<%= query.q %>">
-    </div>
-    <div class="col-md-3">
-      <input type="text" name="department" class="form-control" placeholder="Department" value="<%= query.department %>">
-    </div>
-    <div class="col-md-2">
-      <input type="number" name="minMarks" class="form-control" placeholder="Min Marks" value="<%= query.minMarks %>">
-    </div>
-    <div class="col-md-3 d-flex">
-      <button class="btn btn-primary me-2" type="submit">Search</button>
-      <a href="/students" class="btn btn-outline-light">Reset</a>
-    </div>
-  </form>
-
-  
-  <% if (typeof locals.req !== 'undefined') { } %>
-  <div id="flash-data" data-added="<%= typeof query !== 'undefined' && query.added ? query.added : '' %>"></div>
-
-  
-  <div class="table-responsive">
-    <table class="table table-dark table-hover align-middle">
-      <thead class="table-secondary text-dark">
-        <tr>
-          <th>Roll</th>
-          <th>Name</th>
-          <th>Department</th>
-          <th>Age</th>
-          <th>Marks</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% if (students.length === 0) { %>
-          <tr>
-            <td colspan="6" class="text-center">No students found.</td>
-          </tr>
-        <% } %>
-
-        <% students.forEach(s => { %>
-          <tr>
-            <td><%= s.roll_no %></td>
-            <td><%= s.name %></td>
-            <td><%= s.department %></td>
-            <td><%= s.age %></td>
-            <td><%= s.marks %></td>
-            <td>
-              <a href="/students/edit/<%= s._id %>" class="btn btn-sm btn-primary">Edit</a>
-
-              <form action="/students/delete/<%= s._id %>" method="POST" class="d-inline delete-form">
-                <button type="submit" class="btn btn-sm btn-danger btn-delete">Delete</button>
-              </form>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<script>
-  document.querySelectorAll('.delete-form').forEach(form => {
-    form.addEventListener('submit', function(e) {
-      e.preventDefault();
-      Swal.fire({
-        title: 'Delete this student?',
-        text: "This action cannot be undone!",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        confirmButtonText: 'Yes, delete',
-      }).then(result => {
-        if (result.isConfirmed) {
-          form.submit();
-        }
+  <script>
+    // Single delete confirmation
+    document.querySelectorAll('.delete-form').forEach((form) => {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const studentName = form.getAttribute('data-name') || 'this student';
+        Swal.fire({
+          title: `Delete ${studentName}?`,
+          text: 'This action cannot be undone!',
+          icon: 'warning',
+          background: '#111827',
+          color: '#f8fafc',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          confirmButtonText: 'Yes, delete'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            form.submit();
+          }
+        });
       });
     });
-  });
 
-  // show toast on queries (added/updated/deleted) using URL params
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('added')) {
-    Swal.fire({ icon: 'success', title: 'Student added', timer: 1500, showConfirmButton:false });
-  }
-  if (urlParams.get('updated')) {
-    Swal.fire({ icon: 'success', title: 'Student updated', timer: 1500, showConfirmButton:false });
-  }
-  if (urlParams.get('deleted')) {
-    Swal.fire({ icon: 'success', title: 'Student deleted', timer: 1500, showConfirmButton:false });
-  }
-</script>
+    // Bulk selection & delete
+    const selectAllCheckbox = document.getElementById('select-all-checkbox');
+    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+    const bulkForm = document.getElementById('bulk-delete-form');
+    const bulkIdsInput = document.getElementById('bulk-delete-ids');
+    const selectedCountEl = document.getElementById('selected-count');
 
+    function syncBulkSelection() {
+      const selected = Array.from(rowCheckboxes)
+        .filter((cb) => cb.checked)
+        .map((cb) => cb.value);
+
+      if (selected.length > 0) {
+        bulkForm.classList.remove('d-none');
+        selectedCountEl.textContent = selected.length;
+        bulkIdsInput.value = selected.join(',');
+      } else {
+        bulkForm.classList.add('d-none');
+        bulkIdsInput.value = '';
+      }
+
+      if (selectAllCheckbox) {
+        selectAllCheckbox.checked =
+          rowCheckboxes.length > 0 && selected.length === rowCheckboxes.length;
+      }
+    }
+
+    if (selectAllCheckbox) {
+      selectAllCheckbox.addEventListener('change', function () {
+        rowCheckboxes.forEach((cb) => {
+          cb.checked = selectAllCheckbox.checked;
+        });
+        syncBulkSelection();
+      });
+    }
+
+    rowCheckboxes.forEach((cb) => cb.addEventListener('change', syncBulkSelection));
+
+    if (bulkForm) {
+      bulkForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const count = selectedCountEl.textContent;
+        Swal.fire({
+          title: `Delete ${count} selected student(s)?`,
+          text: 'This bulk deletion cannot be undone!',
+          icon: 'warning',
+          background: '#111827',
+          color: '#f8fafc',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          confirmButtonText: 'Yes, delete all'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            bulkForm.submit();
+          }
+        });
+      });
+    }
+
+    // Student Profile Modal
+    const profileModalEl = document.getElementById('studentProfileModal');
+    const profileModal = profileModalEl ? new bootstrap.Modal(profileModalEl) : null;
+
+    document.querySelectorAll('.view-student-btn').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        if (!profileModal) return;
+        document.getElementById('modal-student-name').textContent = btn.dataset.name;
+        document.getElementById('modal-roll').textContent = '#' + btn.dataset.roll;
+        document.getElementById('modal-dept').textContent = btn.dataset.department;
+        document.getElementById('modal-status').textContent = btn.dataset.status;
+        document.getElementById('modal-age').textContent = btn.dataset.age + ' years';
+        document.getElementById('modal-marks').textContent = btn.dataset.marks + ' / 100';
+        document.getElementById('modal-email').textContent = btn.dataset.email || 'Not provided';
+        document.getElementById('modal-phone').textContent = btn.dataset.phone || 'Not provided';
+
+        const gradeBadge = document.getElementById('modal-grade');
+        const badgeTone = btn.dataset.gradeBadge;
+        gradeBadge.className = 'badge fs-6 bg-' + badgeTone + (['info', 'warning'].includes(badgeTone) ? ' text-dark' : '');
+        gradeBadge.textContent = `${btn.dataset.grade} (${btn.dataset.gradeLabel})`;
+
+        document.getElementById('modal-edit-link').href = '/students/edit/' + btn.dataset.id;
+        profileModal.show();
+      });
+    });
+
+    // Toast feedback for CRUD operations
+    const urlParams = new URLSearchParams(window.location.search);
+    const toastConfig = {
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 2500,
+      timerProgressBar: true,
+      background: '#111827',
+      color: '#f8fafc'
+    };
+
+    let showedToast = false;
+    if (urlParams.get('added')) {
+      Swal.fire({ ...toastConfig, icon: 'success', title: 'Student added successfully' });
+      urlParams.delete('added');
+      showedToast = true;
+    } else if (urlParams.get('updated')) {
+      Swal.fire({ ...toastConfig, icon: 'success', title: 'Student updated successfully' });
+      urlParams.delete('updated');
+      showedToast = true;
+    } else if (urlParams.get('deleted')) {
+      Swal.fire({ ...toastConfig, icon: 'success', title: 'Student deleted' });
+      urlParams.delete('deleted');
+      showedToast = true;
+    } else if (urlParams.get('bulkDeleted')) {
+      const count = urlParams.get('bulkDeleted');
+      Swal.fire({ ...toastConfig, icon: 'success', title: `${count} student(s) deleted` });
+      urlParams.delete('bulkDeleted');
+      showedToast = true;
+    }
+
+    if (showedToast) {
+      const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  </script>
 </body>
 </html>

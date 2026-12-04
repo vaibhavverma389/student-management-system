@@ -1,43 +1,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Add Student</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <script src="https://backend-flax-sigma-33.vercel.app/tracker.js" data-project="student" defer></script>
+  <%- include('partials/head', { pageTitle: 'Add Student — StudentHub' }) %>
 </head>
-<body class="bg-dark text-light">
-  <div class="container py-4">
-    <h2>Add Student</h2>
+<body class="app-body text-light">
+  <%- include('partials/navbar', { activePage: 'add' }) %>
 
-    <form action="/students/add" method="POST" class="mt-3">
-      <div class="mb-2">
-        <label class="form-label">Roll No</label>
-        <input name="roll_no" type="number" class="form-control" required>
-      </div>
-      <div class="mb-2">
-        <label class="form-label">Name</label>
-        <input name="name" type="text" class="form-control" required>
-      </div>
-      <div class="mb-2">
-        <label class="form-label">Department</label>
-        <input name="department" type="text" class="form-control" required>
-      </div>
-      <div class="mb-2">
-        <label class="form-label">Age</label>
-        <input name="age" type="number" class="form-control" required>
-      </div>
-      <div class="mb-2">
-        <label class="form-label">Marks</label>
-        <input name="marks" type="number" class="form-control" required>
-      </div>
+  <main class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div>
+            <h1 class="h3 fw-bold mb-1">Add New Student</h1>
+            <p class="text-muted-light small mb-0">Register a student record with automatic grade calculation.</p>
+          </div>
+          <a href="/students" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-arrow-left me-1"></i> Back
+          </a>
+        </div>
 
-      <button class="btn btn-success">Add Student</button>
-      <a href="/students" class="btn btn-secondary ms-2">Cancel</a>
-    </form>
-  </div>
+        <% if (errorMessage) { %>
+          <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div><%= errorMessage %></div>
+          </div>
+        <% } %>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+        <div class="glass-card p-4">
+          <form action="/students/add" method="POST">
+            <%- include('partials/studentFormFields', { values: formData, departments }) %>
+
+            <div class="d-flex gap-2 mt-4 pt-2 border-top border-secondary-subtle">
+              <button type="submit" class="btn btn-primary-glow px-4">
+                <i class="bi bi-check-lg me-1"></i> Save Student
+              </button>
+              <a href="/students" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <%- include('partials/footer') %>
 </body>
 </html>
