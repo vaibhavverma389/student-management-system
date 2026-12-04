@@ -1,0 +1,16 @@
+<nav class="navbar navbar-expand-lg navbar-dark glass-nav sticky-top">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/students">
+      <span class="brand-badge"><i class="bi bi-mortarboard-fill"></i></span>
+      <span>StudentHub</span>
+    </a>
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <a href="/students" class="btn btn-sm btn-outline-light <%= typeof activePage !== 'undefined' && activePage === 'directory' ? 'active' : '' %>">
+        <i class="bi bi-grid-1x2 me-1"></i> Dashboard
+      </a>
+      <a href="/students/add" class="btn btn-sm btn-primary-glow <%= typeof activePage !== 'undefined' && activePage === 'add' ? 'active' : '' %>">
+        <i class="bi bi-plus-lg me-1"></i> Add Student
+      </a>
+    </div>
+  </div>
+</nav>

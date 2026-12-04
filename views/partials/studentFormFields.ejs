@@ -1,0 +1,151 @@
+<% const val = typeof values !== 'undefined' && values ? values : {}; %>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <label for="roll_no" class="form-label">Roll No <span class="text-danger">*</span></label>
+    <input
+      id="roll_no"
+      name="roll_no"
+      type="number"
+      min="1"
+      class="form-control glass-input"
+      placeholder="e.g. 101"
+      value="<%= val.roll_no !== undefined && val.roll_no !== null ? val.roll_no : '' %>"
+      required
+    />
+  </div>
+
+  <div class="col-md-8">
+    <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+    <input
+      id="name"
+      name="name"
+      type="text"
+      minlength="2"
+      maxlength="100"
+      class="form-control glass-input"
+      placeholder="e.g. Aarav Sharma"
+      value="<%= val.name || '' %>"
+      required
+    />
+  </div>
+
+  <div class="col-md-6">
+    <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+    <input
+      id="department"
+      name="department"
+      type="text"
+      list="department-options"
+      maxlength="60"
+      class="form-control glass-input"
+      placeholder="Select or type department"
+      value="<%= val.department || '' %>"
+      required
+    />
+    <datalist id="department-options">
+      <% (departments || []).forEach((dept) => { %>
+        <option value="<%= dept %>"></option>
+      <% }) %>
+    </datalist>
+  </div>
+
+  <div class="col-md-3">
+    <label for="age" class="form-label">Age <span class="text-danger">*</span></label>
+    <input
+      id="age"
+      name="age"
+      type="number"
+      min="5"
+      max="100"
+      class="form-control glass-input"
+      placeholder="18"
+      value="<%= val.age !== undefined && val.age !== null ? val.age : '' %>"
+      required
+    />
+  </div>
+
+  <div class="col-md-3">
+    <label for="status" class="form-label">Status</label>
+    <select id="status" name="status" class="form-select glass-input">
+      <% ['Active', 'Inactive', 'Graduated'].forEach((st) => { %>
+        <option value="<%= st %>" <%= (val.status || 'Active') === st ? 'selected' : '' %>><%= st %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="col-md-4">
+    <label for="marks" class="form-label d-flex justify-content-between align-items-center">
+      <span>Marks (0-100) <span class="text-danger">*</span></span>
+      <span id="live-grade-badge" class="badge bg-secondary">Grade: -</span>
+    </label>
+    <input
+      id="marks"
+      name="marks"
+      type="number"
+      min="0"
+      max="100"
+      step="0.1"
+      class="form-control glass-input"
+      placeholder="0 - 100"
+      value="<%= val.marks !== undefined && val.marks !== null ? val.marks : '' %>"
+      required
+    />
+  </div>
+
+  <div class="col-md-4">
+    <label for="email" class="form-label">Email <span class="text-muted small">(optional)</span></label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      class="form-control glass-input"
+      placeholder="student@college.edu"
+      value="<%= val.email || '' %>"
+    />
+  </div>
+
+  <div class="col-md-4">
+    <label for="phone" class="form-label">Phone <span class="text-muted small">(optional)</span></label>
+    <input
+      id="phone"
+      name="phone"
+      type="text"
+      maxlength="20"
+      class="form-control glass-input"
+      placeholder="+91 98765 43210"
+      value="<%= val.phone || '' %>"
+    />
+  </div>
+</div>
+
+<script>
+  (function () {
+    const marksInput = document.getElementById("marks");
+    const badge = document.getElementById("live-grade-badge");
+    if (!marksInput || !badge) return;
+
+    function updateGradePreview() {
+      const val = marksInput.value.trim();
+      if (val === "" || Number.isNaN(Number(val))) {
+        badge.className = "badge bg-secondary";
+        badge.textContent = "Grade: -";
+        return;
+      }
+      const m = Number(val);
+      let grade = "F";
+      let cls = "bg-danger";
+      if (m >= 90) { grade = "A+"; cls = "bg-success"; }
+      else if (m >= 80) { grade = "A"; cls = "bg-primary"; }
+      else if (m >= 70) { grade = "B+"; cls = "bg-info text-dark"; }
+      else if (m >= 60) { grade = "B"; cls = "bg-info text-dark"; }
+      else if (m >= 50) { grade = "C"; cls = "bg-warning text-dark"; }
+      else if (m >= 40) { grade = "D"; cls = "bg-secondary"; }
+      badge.className = "badge " + cls;
+      badge.textContent = "Grade: " + grade;
+    }
+
+    marksInput.addEventListener("input", updateGradePreview);
+    updateGradePreview();
+  })();
+</script>
