@@ -1,28 +1,33 @@
 {
-  "name": "mongodb-student-app",
+  "name": "student-management-system",
   "version": "1.0.0",
-  "description": "",
+  "description": "A modern, full-stack **Student Management System** built with Node.js, Express, MongoDB (Mongoose), and EJS. Designed with a dark glassmorphic dashboard to manage student records, compute grades automatically, filter and paginate results, and export reports.",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "start": "node app.js",
+  "dev": "nodemon app.js",
+  "test": "node --test"
+},
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vaibhavverma389/mongodb-student-app.git"
+    "url": "git+https://github.com/vaibhavverma389/student-management-system.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/vaibhavverma389/mongodb-student-app/issues"
+    "url": "https://github.com/vaibhavverma389/student-management-system/issues"
   },
-  "homepage": "https://github.com/vaibhavverma389/mongodb-student-app#readme",
+  "homepage": "https://github.com/vaibhavverma389/student-management-system#readme",
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.3",
-    "ejs": "^3.1.10",
-    "express": "^5.1.0",
-    "mongoose": "^8.19.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.2"
+  },
+  "devDependencies": {
     "nodemon": "^3.1.11"
   }
 }
