@@ -23,12 +23,29 @@ function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function asString(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return String(value[0] || "");
+  return "";
+}
+
+function parseOptionalNumber(value) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return undefined;
+  }
+  return Number(value);
+}
+
 function buildFilter(query) {
-  const { q, department, minMarks, maxMarks, status } = query;
+  const q = asString(query.q);
+  const department = asString(query.department);
+  const minMarks = asString(query.minMarks);
+  const maxMarks = asString(query.maxMarks);
+  const status = asString(query.status);
   const filter = {};
   const andConditions = [];
 
-  if (q && q.trim()) {
+  if (q.trim()) {
     const trimmed = q.trim();
     const regex = new RegExp(escapeRegex(trimmed), "i");
     const orConditions = [{ name: regex }, { department: regex }, { email: regex }];
@@ -39,15 +56,15 @@ function buildFilter(query) {
     andConditions.push({ $or: orConditions });
   }
 
-  if (department && department.trim()) {
+  if (department.trim()) {
     filter.department = new RegExp(`^${escapeRegex(department.trim())}$`, "i");
   }
 
   const marksFilter = {};
-  if (minMarks !== undefined && minMarks !== "" && !Number.isNaN(Number(minMarks))) {
+  if (minMarks.trim() !== "" && !Number.isNaN(Number(minMarks))) {
     marksFilter.$gte = Number(minMarks);
   }
-  if (maxMarks !== undefined && maxMarks !== "" && !Number.isNaN(Number(maxMarks))) {
+  if (maxMarks.trim() !== "" && !Number.isNaN(Number(maxMarks))) {
     marksFilter.$lte = Number(maxMarks);
   }
   if (Object.keys(marksFilter).length > 0) {
@@ -144,13 +161,13 @@ async function getDashboardAnalytics() {
 
 function extractStudentPayload(body) {
   return {
-    roll_no: body.roll_no !== undefined ? Number(body.roll_no) : undefined,
-    name: body.name ? body.name.trim() : "",
-    department: body.department ? body.department.trim() : "",
-    age: body.age !== undefined ? Number(body.age) : undefined,
-    marks: body.marks !== undefined ? Number(body.marks) : undefined,
-    email: body.email ? body.email.trim().toLowerCase() : "",
-    phone: body.phone ? body.phone.trim() : "",
+    roll_no: parseOptionalNumber(body.roll_no),
+    name: body.name ? String(body.name).trim() : "",
+    department: body.department ? String(body.department).trim() : "",
+    age: parseOptionalNumber(body.age),
+    marks: parseOptionalNumber(body.marks),
+    email: body.email ? String(body.email).trim().toLowerCase() : "",
+    phone: body.phone ? String(body.phone).trim() : "",
     status: ["Active", "Inactive", "Graduated"].includes(body.status)
       ? body.status
       : "Active"
@@ -227,11 +244,11 @@ exports.getAllStudents = async (req, res) => {
         filteredCount
       },
       query: {
-        q: req.query.q || "",
-        department: req.query.department || "",
-        minMarks: req.query.minMarks || "",
-        maxMarks: req.query.maxMarks || "",
-        status: req.query.status || "",
+        q: asString(req.query.q),
+        department: asString(req.query.department),
+        minMarks: asString(req.query.minMarks),
+        maxMarks: asString(req.query.maxMarks),
+        status: asString(req.query.status),
         sortBy,
         order,
         limit
@@ -325,14 +342,16 @@ exports.addStudentForm = async (req, res) => {
 exports.addStudent = async (req, res) => {
   const payload = extractStudentPayload(req.body);
   try {
-    const duplicate = await Student.findOne({ roll_no: payload.roll_no }).lean();
-    if (duplicate) {
-      const departments = await getDepartmentSuggestions();
-      return res.status(400).render("addStudent", {
-        errorMessage: `Roll Number ${payload.roll_no} is already assigned to ${duplicate.name}.`,
-        formData: payload,
-        departments
-      });
+    if (payload.roll_no !== undefined && !Number.isNaN(payload.roll_no)) {
+      const duplicate = await Student.findOne({ roll_no: payload.roll_no }).lean();
+      if (duplicate) {
+        const departments = await getDepartmentSuggestions();
+        return res.status(400).render("addStudent", {
+          errorMessage: `Roll Number ${payload.roll_no} is already assigned to ${duplicate.name}.`,
+          formData: payload,
+          departments
+        });
+      }
     }
 
     await Student.create(payload);
@@ -375,22 +394,24 @@ exports.updateStudent = async (req, res) => {
   }
   const payload = extractStudentPayload(req.body);
   try {
-    const duplicate = await Student.findOne({
-      roll_no: payload.roll_no,
-      _id: { $ne: req.params.id }
-    }).lean();
+    if (payload.roll_no !== undefined && !Number.isNaN(payload.roll_no)) {
+      const duplicate = await Student.findOne({
+        roll_no: payload.roll_no,
+        _id: { $ne: req.params.id }
+      }).lean();
 
-    if (duplicate) {
-      const departments = await getDepartmentSuggestions();
-      return res.status(400).render("editStudent", {
-        student: { _id: req.params.id, ...payload },
-        errorMessage: `Roll Number ${payload.roll_no} is already assigned to ${duplicate.name}.`,
-        departments
-      });
+      if (duplicate) {
+        const departments = await getDepartmentSuggestions();
+        return res.status(400).render("editStudent", {
+          student: { _id: req.params.id, ...payload },
+          errorMessage: `Roll Number ${payload.roll_no} is already assigned to ${duplicate.name}.`,
+          departments
+        });
+      }
     }
 
     const updated = await Student.findByIdAndUpdate(req.params.id, payload, {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     });
     if (!updated) return res.status(404).send("Student not found");
